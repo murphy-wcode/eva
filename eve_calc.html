@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EV Charge Calculator</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101820;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+.container {
+  max-width: 430px;
+  margin: auto;
+}
+h2 { text-align: center; color: #65d6a0; }
+.panel {
+  background: #1d2b36;
+  padding: 20px;
+  border-radius: 16px;
+  margin-bottom: 15px;
+}
+label {
+  display: block;
+  margin: 14px 0 6px;
+  color: #b9c9d4;
+}
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #405463;
+  border-radius: 9px;
+  background: #101820;
+  color: white;
+  font-size: 18px;
+}
+.result {
+  font-size: 25px;
+  font-weight: bold;
+  color: #65d6a0;
+  margin-top: 5px;
+}
+.small { color: #aab9c3; font-size: 13px; }
+.progress {
+  height: 13px;
+  background: #101820;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.bar {
+  height: 100%;
+  background: #65d6a0;
+  transition: width .2s;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>⚡ EV Charge Calculator</h2>
+
+<div class="panel">
+  <label>Ёмкость батареи (кВт·ч)</label>
+  <input id="capacity" type="number" value="52" min="0.1" step="0.1">
+
+  <label>Текущий заряд (%)</label>
+  <input id="current" type="number" value="42" min="0" max="100">
+
+  <label>Желаемый заряд (%)</label>
+  <input id="target" type="number" value="80" min="0" max="100">
+
+  <label>Мощность зарядки (кВт)</label>
+  <input id="power" type="number" value="3.5" min="0.1" step="0.1">
+
+  <label>Потери при зарядке (%)</label>
+  <input id="loss" type="number" value="10" min="0" max="99">
+</div>
+
+<div class="panel">
+  <div class="small">Текущий заряд → целевой заряд</div>
+  <div class="result" id="percent">42% → 80%</div>
+  <div class="progress">
+    <div class="bar" id="bar" style="width:42%"></div>
+  </div>
+
+  <label>Энергия, которую нужно добавить в батарею</label>
+  <div class="result" id="battery">19.76 кВт·ч</div>
+
+  <label>Энергия из электросети с потерями</label>
+  <div class="result" id="grid">21.96 кВт·ч</div>
+
+  <label>Расчётное время зарядки</label>
+  <div class="result" id="time">6 ч 17 мин</div>
+
+  <p class="small" id="details">
+    Дополнительно: 2.20 кВт·ч потерь
+  </p>
+</div>
+</div>
+
+<script>
+const ids = ["capacity", "current", "target", "power", "loss"];
+
+function calculate() {
+  const v = {};
+  ids.forEach(id => {
+    v[id] = Number(document.getElementById(id).value);
+  });
+
+  const {capacity, current, target, power, loss} = v;
+
+  const valid =
+    capacity > 0 &&
+    current >= 0 && current <= 100 &&
+    target >= current && target <= 100 &&
+    power > 0 &&
+    loss >= 0 && loss < 100;
+
+  if (!valid) {
+    ["battery", "grid", "time"].forEach(id =>
+      document.getElementById(id).textContent = "Проверь значения"
+    );
+    return;
+  }
+
+  const battery = capacity * (target - current) / 100;
+  const grid = battery / (1 - loss / 100);
+  const losses = grid - battery;
+  const hours = grid / power;
+
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+
+  document.getElementById("percent").textContent =
+    `${current}% → ${target}%`;
+
+  document.getElementById("bar").style.width = target + "%";
+  document.getElementById("battery").textContent =
+    battery.toFixed(2) + " кВт·ч";
+  document.getElementById("grid").textContent =
+    grid.toFixed(2) + " кВт·ч";
+  document.getElementById("time").textContent =
+    `${h} ч ${m} мин`;
+  document.getElementById("details").textContent =
+    `Потери: ${losses.toFixed(2)} кВт·ч`;
+}
+
+ids.forEach(id =>
+  document.getElementById(id).addEventListener("input", calculate)
+);
+
+calculate();
+</script>
+</body>
+</html>
